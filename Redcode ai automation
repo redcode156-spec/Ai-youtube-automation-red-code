@@ -1,0 +1,99 @@
+{
+  "name": "AI YouTube Automation (Gemini + ElevenLabs)",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerTimes": [
+          {
+            "mode": "everyDay",
+            "hour": 11
+          }
+        ]
+      },
+      "id": "Cron_Trigger",
+      "name": "Cron Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "source": "defineBelow",
+        "prompt": "You are an autonomous YouTube research agent. Generate ONE trending YouTube Shorts topic in the Science/Knowledge/Facts niche. Keep it under 80 characters. Output only the topic title."
+      },
+      "id": "Gemini_Topic",
+      "name": "Gemini - Topic",
+      "type": "n8n-nodes-base.aiAgent",
+      "typeVersion": 1,
+      "position": [500, 200]
+    },
+    {
+      "parameters": {
+        "source": "defineBelow",
+        "prompt": "Write a 60–90 second engaging YouTube Shorts script for the topic: {{$json[\"data\"]}}. Hook in first 3 seconds, keep it snappy, end with: 'Follow for more facts!'"
+      },
+      "id": "Gemini_Script",
+      "name": "Gemini - Script",
+      "type": "n8n-nodes-base.aiAgent",
+      "typeVersion": 1,
+      "position": [800, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/YOUR_VOICE_ID",
+        "sendBody": true,
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "{ \"text\": \"{{$json[\"data\"]}}\", \"voice_settings\": {\"stability\":0.5, \"similarity_boost\":0.5} }"
+      },
+      "id": "ElevenLabs_TTS",
+      "name": "ElevenLabs - TTS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [1100, 200],
+      "credentials": {
+        "httpBasicAuth": "ElevenLabs API"
+      }
+    },
+    {
+      "parameters": {
+        "videoFile": "={{$json[\"data\"]}}",
+        "title": "AI Generated YouTube Short",
+        "description": "Generated automatically by n8n workflow",
+        "tags": "AI, Science, Facts",
+        "privacyStatus": "public"
+      },
+      "id": "YouTube_Upload",
+      "name": "YouTube - Upload",
+      "type": "n8n-nodes-base.youtube",
+      "typeVersion": 1,
+      "position": [1400, 200],
+      "credentials": {
+        "youtubeOAuth2Api": "YouTube API"
+      }
+    }
+  ],
+  "connections": {
+    "Cron_Trigger": {
+      "main": [
+        [{ "node": "Gemini - Topic", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gemini - Topic": {
+      "main": [
+        [{ "node": "Gemini - Script", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gemini - Script": {
+      "main": [
+        [{ "node": "ElevenLabs - TTS", "type": "main", "index": 0 }]
+      ]
+    },
+    "ElevenLabs - TTS": {
+      "main": [
+        [{ "node": "YouTube - Upload", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}
